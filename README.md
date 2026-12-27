@@ -28,6 +28,8 @@ everywhere.
 
 ## Run it
 
+Use Node.js 26 to match CI and GitHub Pages builds (`nvm use` with nvm installed).
+
 ```bash
 npm install
 npm run dev
