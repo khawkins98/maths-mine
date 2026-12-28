@@ -125,9 +125,9 @@ test.describe('cottage construction reveal', () => {
       openAfter: true,
     });
 
-    // Real keyboard input, and not time-sensitive: nothing holds focus after
-    // the block above, so Enter activates nothing whether or not the reveal has
-    // finished by now.
+    // Enter must not launch a game. If the reveal has already ended, focus
+    // can be back on Build and Enter can legitimately start another upgrade.
+    // The synchronous probes above check focus during the reveal itself.
     await page.keyboard.press('Enter');
     await expect(page.locator('#hub')).toBeVisible();
     expect(await page.evaluate(() => typeof window.__bb)).toBe('undefined');
