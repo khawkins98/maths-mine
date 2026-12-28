@@ -14,8 +14,8 @@
     "three": "^0.185.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
-    "vite": "^8.2.0"
+    "@playwright/test": "^1.66.1",
+    "vite": "^8.4.6"
   },
   "homepage": "https://khawkins98.github.io/maths-mine/",
   "repository": {
