@@ -14,13 +14,13 @@ test.describe('cottage construction reveal', () => {
       await page.setViewportSize(viewport);
       await seedBuild(page);
       const errors = await boot(page);
-      await page.locator('#btn-build-house').click();
-
+      // Start observing before clicking. On a busy machine the round trip
+      // after click alone can take longer than the entire reveal.
       // Wait for the midpoint and sample it in the SAME task. Waiting first and
       // reading in a second round trip raced the 1450ms clear: on a loaded
       // machine the reveal was already over by the time the state came back,
       // and `building` read false.
-      const state = await page.waitForFunction(() => {
+      const midpoint = page.waitForFunction(() => {
         if (window.__hub().revealPhase !== 'showing') return null;
         // The chrome fade is a CSS transition, so it advances a frame at a
         // time. A loaded machine can reach 'showing' with the compositor not
@@ -37,6 +37,7 @@ test.describe('cottage construction reveal', () => {
           house,
         };
       }).then((handle) => handle.jsonValue());
+      const [state] = await Promise.all([midpoint, page.locator('#btn-build-house').click()]);
       expect(state.building).toBe(true);
       expect(Number(state.chromeOpacity)).toBeLessThan(0.15);
       expect(Number(state.dimmerOpacity)).toBeLessThan(0.3);
@@ -79,32 +80,18 @@ test.describe('cottage construction reveal', () => {
     await boot(page);
     const build = page.locator('#btn-build-house');
     await build.focus();
-    const hiddenState = await build.evaluate((node) => {
+    const { hiddenState, focusDuringReveal } = await build.evaluate((node) => {
       node.click();
-      return {
+      const hiddenState = {
         cards: document.querySelector('#hub-cards').hasAttribute('inert'),
         houseBar: document.querySelector('#house-bar').hasAttribute('inert'),
         phase: window.__hub().revealPhase,
         reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
       };
-    });
-    expect(hiddenState).toEqual({ cards: true, houseBar: true, phase: 'fading', reduced: false });
 
-    // The focus half is checked in one synchronous evaluate. The reveal ends on
-    // a timer, and a timer cannot interleave with a synchronous function, so
-    // the window cannot close half way through. Spread across separate round
-    // trips this raced: on a loaded machine the reveal finished first, inert
-    // came back off, the card took focus, and the suite went red over correct
-    // behaviour.
-    //
-    // Programmatic focus stands in for the Tab press: `inert` takes an element
-    // out of the tab order by the same mechanism that refuses .focus(), so
-    // this is the stricter of the two. It deliberately does NOT click the card
-    // -- inert blocks user interaction and focus, but never stopped
-    // element.click() dispatching straight to the listener, so a scripted click
-    // would assert something the platform does not promise and no child could
-    // do.
-    const focusDuringReveal = await page.evaluate(() => {
+      // Keep the click and focus probes in the same task so the reveal timer
+      // cannot restore focusability between them. Programmatic focus respects
+      // inert, whereas element.click() still dispatches to an inert card.
       const cards = document.querySelector('#hub-cards');
       const buildBtn = document.querySelector('#btn-build-house');
       const card = document.querySelector('.hub-card[data-game="block-builder"]');
@@ -119,8 +106,12 @@ test.describe('cottage construction reveal', () => {
       card.focus();
       const cardTookFocus = document.activeElement === card;
 
-      return { openBefore, buildTookFocus, cardTookFocus, openAfter: open() };
+      return {
+        hiddenState,
+        focusDuringReveal: { openBefore, buildTookFocus, cardTookFocus, openAfter: open() },
+      };
     });
+    expect(hiddenState).toEqual({ cards: true, houseBar: true, phase: 'fading', reduced: false });
     expect(focusDuringReveal).toEqual({
       openBefore: true,
       buildTookFocus: false,
