@@ -55,7 +55,7 @@ test.describe('shared UI transitions', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a tapped choice gets immediate tactile selection state', async ({ page }) => {
+  test('a tapped choice gets immediate tactile selection state', { tag: '@timing' }, async ({ page }) => {
     // boot(), not a bare goto: this test builds its own UI over the live DOM,
     // and the app clears #choices as it finishes booting. Racing that made the
     // row vanish between showChoices() and the assertion.

@@ -34,7 +34,7 @@ test.describe('Night Defence learning loop', () => {
     expect(errors).toEqual([]);
   });
 
-  test('starts gently and teaches the fact after a miss before retrying', async ({ page }) => {
+  test('starts gently and teaches the fact after a miss before retrying', { tag: '@timing' }, async ({ page }) => {
     const errors = await boot(page);
     await pick(page, 'night-defense', '__night');
     await waitForState(page, '__night', "s.phase === 'asking'");
@@ -46,13 +46,17 @@ test.describe('Night Defence learning loop', () => {
     expect(first.fact.choices).toHaveLength(3);
 
     const miss = first.fact.choices.find((value) => value !== first.fact.target);
-    await page.evaluate((value) => window.__nightAnswer(value), miss);
-    await waitForState(page, '__night', "s.phase === 'revealing'");
-
-    const reveal = await page.evaluate(() => ({
-      equation: document.getElementById('askeq').textContent,
-      status: document.getElementById('status').textContent,
-    }));
+    // A retry replaces the worked equation. Read it in the same browser
+    // task as the miss so a delayed round trip cannot sample the next phase.
+    const reveal = await page.evaluate((value) => {
+      window.__nightAnswer(value);
+      return {
+        phase: window.__night().phase,
+        equation: document.getElementById('askeq').textContent,
+        status: document.getElementById('status').textContent,
+      };
+    }, miss);
+    expect(reveal.phase).toBe('revealing');
     expect(reveal.equation).toBe(first.fact.answerText);
     expect(reveal.status).toContain(`Remember: ${first.fact.answerText}`);
 

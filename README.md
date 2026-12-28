@@ -46,6 +46,19 @@ npm test      # Playwright smoke tests (headless, plays every game)
 npm run build # production build into dist/
 ```
 
+### Checking UI timing
+
+Run `npx playwright install chromium` after installing or updating Playwright.
+Use `npm run test:timing` to repeat the choice selection, cottage reveal at
+two viewport sizes, keyboard focus, Night Defence feedback and progress
+report gesture checks five times each. These
+`@timing` tests run serially with no retries. A single failure fails the
+command. The regular `npm test` suite still runs each case once.
+
+On failure, run `npx playwright show-trace` with the path to the
+`trace.zip` printed by Playwright. Copy any traces you want to keep out of
+`test-results/` before the next run, which clears that directory.
+
 ### A note on tilt
 
 Block Builder used to let you pour blocks by tilting the tablet. It was cut
