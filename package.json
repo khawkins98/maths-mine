@@ -8,7 +8,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:timing": "playwright test --grep @timing --repeat-each=5"
   },
   "dependencies": {
     "three": "^0.185.1"

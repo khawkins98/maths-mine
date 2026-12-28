@@ -10,7 +10,7 @@ async function seedBuild(page, stage = 0, bolts = 100) {
 
 test.describe('cottage construction reveal', () => {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1180, height: 720 }]) {
-    test(`${viewport.width}x${viewport.height} clears the hub chrome at the build midpoint`, async ({ page }) => {
+    test(`${viewport.width}x${viewport.height} clears the hub chrome at the build midpoint`, { tag: '@timing' }, async ({ page }) => {
       await page.setViewportSize(viewport);
       await seedBuild(page);
       const errors = await boot(page);
@@ -74,7 +74,7 @@ test.describe('cottage construction reveal', () => {
     await expect(page.locator('#house-bar')).not.toHaveAttribute('inert');
   });
 
-  test('hidden hub controls cannot receive keyboard focus or activate a game', async ({ page }) => {
+  test('hidden hub controls cannot receive keyboard focus or activate a game', { tag: '@timing' }, async ({ page }) => {
     await seedBuild(page);
     await boot(page);
     const build = page.locator('#btn-build-house');
