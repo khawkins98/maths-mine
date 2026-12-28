@@ -32,6 +32,10 @@ test.describe('cottage construction reveal', () => {
         const house = window.__engine().projectBoundsToScreen(window.__engine().house.group);
         return {
           building: window.__hub().building,
+          // The spend re-renders the cards. They must still be inert until
+          // the reveal ends, even after that refresh.
+          cardsInert: document.querySelector('#hub-cards').inert,
+          houseBarInert: document.querySelector('#house-bar').inert,
           chromeOpacity: getComputedStyle(document.querySelector('#hub-cards')).opacity,
           dimmerOpacity: getComputedStyle(hub, '::before').opacity,
           house,
@@ -39,6 +43,8 @@ test.describe('cottage construction reveal', () => {
       }).then((handle) => handle.jsonValue());
       const [state] = await Promise.all([midpoint, page.locator('#btn-build-house').click()]);
       expect(state.building).toBe(true);
+      expect(state.cardsInert).toBe(true);
+      expect(state.houseBarInert).toBe(true);
       expect(Number(state.chromeOpacity)).toBeLessThan(0.15);
       expect(Number(state.dimmerOpacity)).toBeLessThan(0.3);
       expect(state.house.minX).toBeGreaterThanOrEqual(0);
