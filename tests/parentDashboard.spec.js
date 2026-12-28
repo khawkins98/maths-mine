@@ -63,11 +63,11 @@ async function seed(page, make) {
 }
 
 // The real gesture: press and hold the hub's title sign.
-async function hold(page, ms) {
+async function hold(page, ms, advance = (duration) => page.waitForTimeout(duration)) {
   const box = await page.locator('#hub h1').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(ms);
+  await advance(ms);
   await page.mouse.up();
 }
 
@@ -79,30 +79,37 @@ async function openDash(page) {
 const tile = (page, label) => page.locator('.pd-tile', { hasText: label });
 
 test.describe('entry gesture', () => {
-  test('a casual tap does nothing; a deliberate long press opens the report', async ({ page }) => {
+  test('a casual tap does nothing; a deliberate long press opens the report', { tag: '@timing' }, async ({ page }) => {
+    // Real mouse events, controlled timer durations. On a busy runner the
+    // trip from mouse-down to the first move can itself exceed the hold.
+    const start = Date.now();
+    await page.clock.install({ time: start });
     const errors = await boot(page);
+    await page.clock.pauseAt(start + 120_000);
+    const advance = (ms) => page.clock.fastForward(ms);
 
     // A child's tap — and then a distinctly un-childlike one, to be sure a
     // slow, heavy tap still is not enough.
-    await hold(page, 120);
-    await page.waitForTimeout(400);
+    await hold(page, 120, advance);
+    await advance(1600); // Outlive even a hold timer left behind after release.
     await expect(page.locator('#parent-dash')).toHaveCount(0);
-    await hold(page, 700);
-    await page.waitForTimeout(400);
+    await hold(page, 700, advance);
+    await advance(1600);
     await expect(page.locator('#parent-dash')).toHaveCount(0);
 
     // A press that slides off is a fidget, not a hold.
     const box = await page.locator('#hub h1').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(300);
+    await advance(300);
     await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2 + 40);
-    await page.waitForTimeout(1600);
+    await advance(1600);
     await page.mouse.up();
     await expect(page.locator('#parent-dash')).toHaveCount(0);
 
     // The real thing.
-    await openDash(page);
+    await hold(page, 1900, advance);
+    await expect(page.locator('#parent-dash')).toBeVisible();
     await expect(page.locator('#pd-title')).toHaveText('Progress report');
     expect(errors).toEqual([]);
   });
